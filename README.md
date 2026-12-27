@@ -21,7 +21,7 @@ If the shop is offline, price changes and approvals wait in the cloud and apply 
 
 ## Setup
 
-1. Create a Supabase project. Run `supabase/migrations/0001_init.sql`, then `0002_reports.sql`, in the SQL editor.
+1. Create a Supabase project. Run the three files in `supabase/migrations`, in order, in the SQL editor.
 2. Create two users in Supabase Authentication: the owner, and one for the shop computer.
 3. Put your project URL and anon key in `web/config.js`, then deploy the `web` folder to Vercel or Netlify.
 4. Sign in as the owner and create the shop. The Settings page shows the shop ID.
