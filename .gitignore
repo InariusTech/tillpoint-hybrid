@@ -1,0 +1,10 @@
+agent/agent_config.py
+agent/sync_state.json
+agent/sync_state.json.tmp
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.env
+.vercel/
+.DS_Store

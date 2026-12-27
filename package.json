@@ -1,0 +1,8 @@
+{
+  "name": "tillpoint-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/lib.test.mjs && python3 -m pytest -q agent/tests"
+  }
+}
