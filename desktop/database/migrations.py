@@ -54,6 +54,9 @@ def run_migrations(db_manager):
             if not _column_exists(cur, 'users', 'is_archived'):
                 cur.execute("ALTER TABLE users ADD COLUMN is_archived TINYINT(1) NOT NULL DEFAULT 0")
                 applied.append("users.is_archived added")
+            if not _column_exists(cur, 'users', 'must_set_password'):
+                cur.execute("ALTER TABLE users ADD COLUMN must_set_password TINYINT(1) NOT NULL DEFAULT 0")
+                applied.append("users.must_set_password added")
             if not _column_exists(cur, 'users', 'archived_at'):
                 cur.execute("ALTER TABLE users ADD COLUMN archived_at DATETIME NULL")
                 applied.append("users.archived_at added")

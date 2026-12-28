@@ -1,4 +1,5 @@
 """Apply requests the owner sent from the web app."""
+import re
 from datetime import datetime, timezone
 
 from .localdb import execute, rows, table_columns
@@ -59,7 +60,36 @@ def approve_cashier(conn, payload):
     return "cashier approved"
 
 
-HANDLERS = {"set_price": set_price, "approve_cashier": approve_cashier}
+NAME_OK = re.compile(r"^[A-Za-z][A-Za-z0-9_.]{2,29}$")
+
+
+def create_cashier(conn, payload):
+    """Add a cashier with no password. The cashier chooses one at the till on first login."""
+    name = str(payload.get("username", "")).strip()
+    if not NAME_OK.match(name):
+        raise ValueError("use 3 to 30 letters, numbers, dots or underscores, starting with a letter")
+    if rows(conn, "SELECT id FROM users WHERE LOWER(username) = LOWER(%s)", (name,)):
+        raise ValueError("that name is already used")
+    execute(conn, "INSERT INTO users (username, password_hash, role, is_active, must_set_password) "
+                  "VALUES (%s, %s, 'cashier', 1, 1)", (name, "!"))
+    _log(conn, _admin_id(conn), f"{name} added from owner phone, waiting for first login", "Cashier added")
+    return f"{name} added. They choose a password at the till."
+
+
+def suspend_cashier(conn, payload):
+    cid = int(payload["cashier_local_id"])
+    found = rows(conn, "SELECT username, is_active FROM users WHERE id = %s AND role = 'cashier'", (cid,))
+    if not found:
+        raise ValueError("cashier not found")
+    if not found[0]["is_active"]:
+        return "cashier was already suspended"
+    execute(conn, "UPDATE users SET is_active = 0 WHERE id = %s", (cid,))
+    _log(conn, _admin_id(conn), f"{found[0]['username']} suspended from owner phone", "Cashier suspended")
+    return "cashier suspended"
+
+
+HANDLERS = {"set_price": set_price, "approve_cashier": approve_cashier,
+            "create_cashier": create_cashier, "suspend_cashier": suspend_cashier}
 
 
 def process(conn, cloud, shop_id):

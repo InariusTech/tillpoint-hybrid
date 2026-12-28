@@ -9,7 +9,7 @@ from tillpoint_sync import commands
 
 SCHEMA = """
 create table users (id integer primary key autoincrement, username text, password_hash text, role text,
-  is_active integer default 1, is_archived integer default 0);
+  is_active integer default 1, is_archived integer default 0, must_set_password integer default 0);
 create table items (id integer primary key autoincrement, barcode text, item_name text, cost_price real,
   selling_price real, quantity integer, updated_at text);
 create table customers (id integer primary key autoincrement, name text, phone_number text, total_purchases real);
@@ -180,3 +180,27 @@ def test_archived_cashier_cannot_be_approved(tmp_path):
     commands.process(c, cloud, "shop-1")
     assert cloud.updates[0][1]["status"] == "failed"
     assert c.db.execute("select is_active from users where id = 3").fetchone()[0] == 0
+
+
+def test_create_cashier_has_no_usable_password(tmp_path):
+    c, cloud = seeded(), FakeCloud()
+    cloud.pending = [{"id": "x", "kind": "create_cashier", "payload": {"username": "Kemi_2"}}]
+    commands.process(c, cloud, "shop-1")
+    row = c.db.execute("select password_hash, role, is_active, must_set_password from users where username = 'Kemi_2'").fetchone()
+    assert row == ("!", "cashier", 1, 1)
+    assert cloud.updates[0][1]["status"] == "done"
+
+
+def test_create_cashier_rejects_duplicates_and_bad_names(tmp_path):
+    c, cloud = seeded(), FakeCloud()
+    cloud.pending = [{"id": "a", "kind": "create_cashier", "payload": {"username": "TOLA"}},
+                     {"id": "b", "kind": "create_cashier", "payload": {"username": "x; drop"}}]
+    commands.process(c, cloud, "shop-1")
+    assert [u[1]["status"] for u in cloud.updates] == ["failed", "failed"]
+
+
+def test_suspend_cashier(tmp_path):
+    c, cloud = seeded(), FakeCloud()
+    cloud.pending = [{"id": "x", "kind": "suspend_cashier", "payload": {"cashier_local_id": 2}}]
+    commands.process(c, cloud, "shop-1")
+    assert c.db.execute("select is_active from users where id = 2").fetchone()[0] == 0

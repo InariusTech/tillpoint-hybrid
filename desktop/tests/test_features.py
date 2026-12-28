@@ -15,7 +15,7 @@ from utils.payments import PaymentError, plan_payment, describe
 from utils.sales import SaleError, save_sale
 
 SCHEMA = """
-create table users (id integer primary key autoincrement, username text, role text, is_active integer default 1, is_archived integer default 0, password_hash text);
+create table users (id integer primary key autoincrement, username text, role text, is_active integer default 1, is_archived integer default 0, password_hash text, must_set_password integer default 0);
 create table customers (id integer primary key autoincrement, name text, total_purchases real default 0);
 create table items (id integer primary key autoincrement, item_name text, cost_price real, selling_price real, quantity integer);
 create table sales (id integer primary key autoincrement, invoice_id text, customer_id integer, cashier_id integer, subtotal real,
@@ -39,6 +39,7 @@ class Cursor:
         sql = re.sub(r"\s+FOR UPDATE", "", sql).replace("%s", "?")
         self.c.execute(sql, tuple(params))
         self.lastrowid = self.c.lastrowid
+        self.rowcount = self.c.rowcount
 
     def fetchone(self):
         return self.c.fetchone()
@@ -349,3 +350,19 @@ def test_admin_approval(db):
     assert refunds.approve_admin(db, "admin", "Admin@123")['id'] == 1
     assert refunds.approve_admin(db, "admin", "wrong") is None
     assert refunds.approve_admin(db, "tola", "Admin@123") is None
+
+
+def test_first_login_sets_password_once(db):
+    from utils.first_login import is_pending, set_first_password, PENDING_HASH
+    from utils.auth import verify_password
+    db.conn.execute("insert into users (username, password_hash, role, must_set_password) values ('kemi', ?, 'cashier', 1)", (PENDING_HASH,))
+    db.conn.commit()
+    user = db.conn.execute("select * from users where username = 'kemi'").fetchone()
+    uid = user['id']
+    assert is_pending(user)
+    assert not set_first_password(db, uid, "Abc12345!", "different")[0]
+    assert not set_first_password(db, uid, "short", "short")[0]
+    assert set_first_password(db, uid, "Abc12345!", "Abc12345!")[0]
+    h = db.conn.execute("select password_hash from users where id = ?", (uid,)).fetchone()['password_hash']
+    assert verify_password("Abc12345!", h)
+    assert not set_first_password(db, uid, "Zzz12345!", "Zzz12345!")[0]

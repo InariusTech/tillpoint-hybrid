@@ -32,7 +32,7 @@ const report = { daily: [{ day: '2026-12-27', sales: 2800, cost: 2360, profit: 4
 
 globalThis.__stub = `
 const F = ${JSON.stringify(fixtures)}; const D = ${JSON.stringify(dash)}; const R = ${JSON.stringify(report)};
-const q = (t) => { const b = { select: () => b, eq: () => b, gte: () => b, order: () => b, limit: () => b,
+const q = (t) => { const b = { select: () => b, eq: () => b, in: () => b, gte: () => b, order: () => b, limit: () => b,
   insert: () => b, update: () => b, single: async () => ({ data: { id: 'c1', status: 'pending' } }),
   maybeSingle: async () => ({ data: F[t] }), then: (ok) => ok({ data: F[t] || [] }) }; return b; };
 export const createClient = () => ({ auth: { getSession: async () => ({ data: { session: {} } }), onAuthStateChange: () => {}, signOut: async () => {} },
@@ -63,6 +63,8 @@ await go('#/stock'); check('stock page escapes item names', view().includes('Pea
 dom.window.document.querySelector('[data-act=price]').click(); await wait();
 check('price dialog opens', dom.window.document.querySelector('#dlg').innerHTML.includes('Change price'));
 await go('#/cashiers'); check('cashiers page has till difference', view().includes('-₦500')); dom.window.document.querySelector('[data-v=suspended]').click(); await wait(200); check('suspended tab has approve', view().includes('Approve'));
+check('add cashier button is there', view().includes('Add cashier'));
+dom.window.document.querySelector('[data-v=active]').click(); await wait(200); check('active tab has suspend', view().includes('Suspend'));
 await go('#/activity'); check('activity page', view().includes('Login'));
 await go('#/settings'); check('settings page', view().includes('Connect the shop computer'));
 process.exit(failed);

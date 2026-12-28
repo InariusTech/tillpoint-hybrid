@@ -2,6 +2,7 @@
 Login interface for TillPoint
 """
 
+from utils.first_login import is_pending, set_first_password
 import tkinter as tk
 from tkinter import ttk, messagebox
 from PIL import Image, ImageTk
@@ -196,6 +197,13 @@ class LoginWindow:
         user = self.db_manager.cursor.fetchone()
         self.db_manager.close()
         
+        if user and is_pending(user):
+            if not self.claim_new_account(user):
+                self.password_entry.delete(0, 'end')
+                return
+            password = self._new_password
+            user = dict(user, password_hash=self._new_hash)
+
         if user and verify_password(password, user['password_hash']):
             self._failed_logins.pop(username.lower(), None)
 
@@ -241,6 +249,29 @@ class LoginWindow:
             self.password_entry.delete(0, 'end')
             self.username_entry.focus()
     
+    def claim_new_account(self, user):
+        """Ask a new cashier to choose a password. Returns True once it is saved."""
+        from tkinter import simpledialog
+        messagebox.showinfo("Welcome", f"Welcome {user['username']}. Choose your password to start.")
+        for _ in range(3):
+            first = simpledialog.askstring("New password", "Choose a password:", show='*', parent=self.root)
+            if first is None:
+                return False
+            again = simpledialog.askstring("New password", "Type it again:", show='*', parent=self.root)
+            if again is None:
+                return False
+            self.db_manager.connect()
+            ok, message = set_first_password(self.db_manager, user['id'], first, again)
+            if ok:
+                self.db_manager.cursor.execute("SELECT password_hash FROM users WHERE id = %s", (user['id'],))
+                self._new_hash = self.db_manager.cursor.fetchone()['password_hash']
+            self.db_manager.close()
+            if ok:
+                self._new_password = first
+                return True
+            messagebox.showerror("Password", message)
+        return False
+
     # --- protection against guessing passwords ---
     MAX_FAILED_LOGINS = 5
     LOCKOUT_SECONDS = 300

@@ -266,18 +266,36 @@ async function cashiersView() {
   const [c, cu, cm] = await Promise.all([
     sb.from('cashiers').select('local_id,username,is_active,is_archived,last_login').eq('shop_id', S.shop.id).order('username'),
     sb.from('cash_ups').select('cashier_local_id,expected,counted,difference,closed_at').eq('shop_id', S.shop.id).gte('closed_at', since).order('closed_at', { ascending: false }).limit(30),
-    sb.from('commands').select('payload,status').eq('shop_id', S.shop.id).eq('kind', 'approve_cashier').eq('status', 'pending'),
+    sb.from('commands').select('payload,status').eq('shop_id', S.shop.id).in('kind', ['approve_cashier', 'suspend_cashier']).eq('status', 'pending'),
   ]);
   if (c.error) throw c.error;
   const pending = new Set((cm.data || []).map((x) => x.payload.cashier_local_id));
   const grp = { active: c.data.filter((x) => x.is_active && !x.is_archived), suspended: c.data.filter((x) => !x.is_active && !x.is_archived), archived: c.data.filter((x) => x.is_archived) };
   const name = new Map(c.data.map((x) => [x.local_id, x.username]));
   const list = grp[S.cashFilter];
-  $('#view').innerHTML = `<div class="head"><div><div class="sub">Cashiers sign in at the shop till only</div><h1>Cashiers</h1></div></div>
+  $('#view').innerHTML = `<div class="head"><div><div class="sub">Cashiers sign in at the shop till only</div><h1>Cashiers</h1></div><button class="btn p" data-act="add-cashier">Add cashier</button></div>
   <div class="chips" role="group" aria-label="Filter">${[['active', 'Active'], ['suspended', 'Suspended'], ['archived', 'Archived']].map(([k, l]) => `<button class="chip" data-act="cfilter" data-v="${k}" aria-pressed="${S.cashFilter === k}">${l} ${grp[k].length}</button>`).join('')}</div>
   <div class="card">${table(['Cashier', 'Last sign in', 'Status', ''], list.map((x) => [esc(x.username), x.last_login ? new Date(x.last_login).toLocaleString('en-GB', { timeZone: S.tz, dateStyle: 'medium', timeStyle: 'short' }) : 'Never', x.is_archived ? '<span class="tag mute">Archived</span>' : x.is_active ? '<span class="tag">Active</span>' : '<span class="tag warn">Suspended</span>',
-    !x.is_active && !x.is_archived ? (pending.has(x.local_id) ? '<span class="tag warn">Waiting for shop</span>' : `<button class="btn p" data-act="approve" data-id="${x.local_id}" data-name="${esc(x.username)}">Approve</button>`) : '']))}</div>
+    x.is_active && !x.is_archived ? (pending.has(x.local_id) ? '<span class="tag warn">Waiting for shop</span>' : `<button class="btn" data-act="suspend" data-id="${x.local_id}" data-name="${esc(x.username)}">Suspend</button>`) : !x.is_active && !x.is_archived ? (pending.has(x.local_id) ? '<span class="tag warn">Waiting for shop</span>' : `<button class="btn p" data-act="approve" data-id="${x.local_id}" data-name="${esc(x.username)}">Approve</button>`) : '']))}</div>
   <div class="card"><h2>Till differences, last 14 days</h2>${table(['Cashier', 'Expected', 'Counted', 'Difference', 'When'], (cu.data || []).map((x) => [esc(name.get(x.cashier_local_id) || 'Unknown'), money(x.expected), money(x.counted), `<span class="${Number(x.difference) < 0 ? 'down' : 'flat'}">${money(x.difference)}</span>`, new Date(x.closed_at).toLocaleDateString('en-GB', { timeZone: S.tz, day: 'numeric', month: 'short' })]), [1, 2, 3])}</div>`;
+}
+
+function cashierDialog() {
+  const d = $('#dlg');
+  d.innerHTML = `<form method="dialog" id="cf2"><h2>Add cashier</h2><p class="sub">Enter a name. The cashier picks their own password at the till on first sign in.</p>
+    <label>Name<input type="text" name="name" required minlength="3" maxlength="30" pattern="[A-Za-z][A-Za-z0-9_.]{2,29}" autocomplete="off"></label>
+    <div class="row"><button class="btn" value="cancel" type="button" id="cc">Cancel</button><button class="btn p" type="submit">Add</button></div></form>`;
+  d.showModal();
+  $('#cc').onclick = () => d.close();
+  $('#cf2').onsubmit = async (e) => {
+    e.preventDefault();
+    const name = new FormData(e.target).get('name').trim();
+    const { data, error } = await sb.from('commands').insert({ shop_id: S.shop.id, kind: 'create_cashier', payload: { username: name } }).select('id').single();
+    d.close();
+    if (error) return toast('Could not send. Try again.');
+    toast('Sent. ' + name + ' will appear when the shop picks it up.');
+    watchCommand(data.id);
+  };
 }
 
 // ---------- activity ----------
@@ -323,6 +341,15 @@ document.addEventListener('click', async (e) => {
     const { data, error } = await sb.from('commands').insert({ shop_id: S.shop.id, kind: 'approve_cashier', payload: { cashier_local_id: Number(b.dataset.id), username: b.dataset.name } }).select('id').single();
     if (error) { b.disabled = false; return toast('Could not send. Try again.'); }
     toast('Sent. The shop will approve ' + b.dataset.name + ' shortly.');
+    watchCommand(data.id); return route();
+  }
+  if (a === 'add-cashier') return cashierDialog();
+  if (a === 'suspend') {
+    if (!confirm('Suspend ' + b.dataset.name + '? They cannot sell until you approve them again.')) return;
+    b.disabled = true;
+    const { data, error } = await sb.from('commands').insert({ shop_id: S.shop.id, kind: 'suspend_cashier', payload: { cashier_local_id: Number(b.dataset.id), username: b.dataset.name } }).select('id').single();
+    if (error) { b.disabled = false; return toast('Could not send. Try again.'); }
+    toast('Sent. The shop will suspend ' + b.dataset.name + ' shortly.');
     watchCommand(data.id); return route();
   }
   if (a === 'csv' && S.report) {
