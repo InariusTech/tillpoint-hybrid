@@ -87,7 +87,7 @@ class Syncer:
                 "cost_price": self.num(r["cost_price"]),
                 "selling_price": self.num(r["selling_price"]),
                 "quantity": r["quantity"] or 0,
-                "reorder_level": r["reorder_level"] if "reorder_level" in cols and r.get("reorder_level") is not None else self.reorder_level,
+                "reorder_level": r["reorder_level"] if "reorder_level" in cols and r.get("reorder_level") is not None else self.reorder_level - 1,  # shop wide rule is "under 10"; cloud rule is "at or under"
                 "expiry_date": str(r["expiry_date"]) if "expiry_date" in cols and r.get("expiry_date") else None,
                 "updated_at": stamp,
             })
@@ -139,6 +139,8 @@ class Syncer:
             "amount_paid": self.num(r["amount_paid"]),
             "change_given": self.num(r.get("change_given")) or 0,
             "voided": bool(r.get("voided", 0)) if "voided" in sale_cols else False,
+            "return_of": r.get("return_of") if "return_of" in sale_cols else None,
+            "return_reason": r.get("return_reason") if "return_reason" in sale_cols else None,
             "sold_at": self.ts(r["sale_date"]),
         } for r in sale_rows]
 

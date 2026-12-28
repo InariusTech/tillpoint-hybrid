@@ -17,14 +17,17 @@ insert into items values (:'shop', 2, '616', 'Spaghetti', null, 780, 900, 3, 5, 
 insert into sales values (:'shop', 1, 'INV1', 1, null, 2800, 0, 2800, 3000, 200, false, now());
 insert into sales values (:'shop', 2, 'INV2', 1, null, 900, 0, 900, 900, 0, true, now());
 insert into sale_items values (:'shop', 1, 1, 1, 'Peak Milk', 2, 1400, 2800, 1180);
+insert into sales (shop_id, local_id, invoice_id, cashier_local_id, subtotal, grand_total, amount_paid, sold_at, return_of, return_reason)
+  values (:'shop', 3, 'RET1', 1, -1400, -1400, -1400, now(), 1, 'wrong item');
+insert into sale_items values (:'shop', 3, 1, 1, 'Peak Milk', -1, 1400, -1400, 1180);
 insert into payments values (:'shop', 1, 'cash', 2000), (:'shop', 1, 'pos', 800);
 insert into sync_state values (:'shop', now(), 'test');
 
 -- owner reads reports
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
 select dashboard(:'shop', now() - interval '1 day', now() + interval '1 day') as d \gset
-select (:'d'::jsonb->>'sales')::numeric = 2800 as sales_ok,
-       (:'d'::jsonb->>'profit')::numeric = 440 as profit_ok,
+select (:'d'::jsonb->>'sales')::numeric = 1400 as sales_ok,
+       (:'d'::jsonb->>'profit')::numeric = 220 as profit_ok,
        (:'d'::jsonb->>'count')::int = 1 as count_ok,
        (:'d'::jsonb->>'low_stock')::int = 1 as low_ok,
        (:'d'::jsonb->>'expiring')::int = 1 as expiry_ok,

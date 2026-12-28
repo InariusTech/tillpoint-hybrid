@@ -104,7 +104,7 @@ def test_first_sync_sends_everything_with_shop_time(tmp_path):
     assert {r["username"]: r["is_active"] for r in cloud.up["cashiers"]} == {"tola": True, "bisi": False}
     assert all("password" not in str(r).lower() for r in cloud.up["cashiers"])
     assert cloud.up["sync_state"][0]["shop_id"] == "shop-1"
-    assert cloud.up["items"][0]["reorder_level"] == 10
+    assert cloud.up["items"][0]["reorder_level"] == 9
 
 
 def test_second_sync_sends_only_new_sales(tmp_path):
