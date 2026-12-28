@@ -44,3 +44,8 @@ Full steps are in [docs/SETUP.md](docs/SETUP.md).
 npm test
 sh tests/run_schema_test.sh   # needs Postgres 14 or newer installed
 ```
+
+## Desktop app
+
+The shop till lives in `desktop/` (Python, Tkinter, MySQL). See `desktop/README.md`.
+The sync agent reads its database and sends sales, payments, returns and cash ups to the cloud.

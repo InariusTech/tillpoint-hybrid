@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+config.py
+backups/
+receipts/
+reports/
+*.zip
+*.sql
+assets/logo.png
