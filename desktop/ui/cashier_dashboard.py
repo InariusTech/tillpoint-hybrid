@@ -64,7 +64,7 @@ class CashierDashboard:
     
     def create_menu_column(self):
         """Create the cashier menu column"""
-        menu_frame = tk.Frame(self.root, bg=COLORS['sidebar'], width=250)
+        menu_frame = tk.Frame(self.root, bg=COLORS['sidebar'], width=210)
         menu_frame.pack(side='left', fill='y')
         menu_frame.pack_propagate(False)
         
@@ -221,27 +221,21 @@ class CashierDashboard:
         self.current_view = 'sale'
         self.clear_main_content()
         
-        # Create four-column layout
-        # Column 1: Inventory search (narrow)
-        inventory_col = tk.Frame(self.main_content_frame, bg=COLORS['white'], width=250)
-        inventory_col.pack(side='left', fill='both', padx=5, pady=10)
+        # Layout: low stock on the left, the sale in the middle, customer on the right
+        inventory_col = tk.Frame(self.main_content_frame, bg=COLORS['white'], width=220)
+        inventory_col.pack(side='left', fill='both', padx=(8, 4), pady=10)
         inventory_col.pack_propagate(False)
-        
         self.create_inventory_search_column(inventory_col)
-        
-        # Column 2: Customer database registration
-        customer_col = tk.Frame(self.main_content_frame, bg=COLORS['white'], width=300)
-        customer_col.pack(side='left', fill='both', padx=5, pady=10)
+
+        customer_col = tk.Frame(self.main_content_frame, bg=COLORS['white'], width=270)
+        customer_col.pack(side='right', fill='both', padx=(4, 8), pady=10)
         customer_col.pack_propagate(False)
-        
         self.create_customer_column(customer_col)
-        
-        # Column 3: Sale/Invoice column
+
         invoice_col = tk.Frame(self.main_content_frame, bg=COLORS['white'])
-        invoice_col.pack(side='left', fill='both', expand=True, padx=5, pady=10)
-        
+        invoice_col.pack(side='left', fill='both', expand=True, padx=4, pady=10)
         self.create_sale_invoice_column(invoice_col)
-    
+
     def create_inventory_search_column(self, parent):
         """Create low stock items column (removed inventory search)"""
         # Title header
@@ -571,29 +565,30 @@ class CashierDashboard:
         )
         remove_btn.pack(side='left', padx=2, expand=True, fill='x')
         
-        # Totals
-        totals_frame = tk.Frame(parent, bg=COLORS['white'])
+        # Totals card
+        totals_frame = tk.Frame(parent, bg=COLORS['primary'])
         totals_frame.pack(fill='x', padx=10, pady=10)
-        
+
         self.subtotal_label = tk.Label(
             totals_frame,
             text=f"Subtotal: {CURRENCY_SYMBOL}0.00",
             font=("Arial", 11),
-            bg=COLORS['white'],
+            bg=COLORS['primary'],
+            fg='#BDC3C7',
             anchor='e'
         )
-        self.subtotal_label.pack(fill='x')
-        
+        self.subtotal_label.pack(fill='x', padx=14, pady=(8, 0))
+
         self.total_label = tk.Label(
             totals_frame,
             text=f"TOTAL: {CURRENCY_SYMBOL}0.00",
-            font=("Arial", 14, "bold"),
-            bg=COLORS['white'],
-            fg=COLORS['primary'],
+            font=("Arial", 24, "bold"),
+            bg=COLORS['primary'],
+            fg=COLORS['white'],
             anchor='e'
         )
-        self.total_label.pack(fill='x')
-        
+        self.total_label.pack(fill='x', padx=14, pady=(0, 8))
+
         # Hold and recall
         hold_frame = tk.Frame(parent, bg=COLORS['white'])
         hold_frame.pack(fill='x', padx=10, pady=(0, 6))
@@ -609,14 +604,14 @@ class CashierDashboard:
         # Checkout button
         checkout_btn = tk.Button(
             parent,
-            text="PAY / PRINT RECEIPT (F5)",
-            font=("Arial", 13, "bold"),
-            bg=COLORS['accent'],
+            text="PAY AND PRINT RECEIPT (F5)",
+            font=("Arial", 15, "bold"),
+            bg=COLORS['success'],
             fg=COLORS['white'],
             relief='flat',
             cursor='hand2',
             command=self.checkout,
-            pady=15
+            pady=20
         )
         checkout_btn.pack(fill='x', padx=10, pady=(0, 10))
     
